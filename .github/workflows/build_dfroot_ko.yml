@@ -1,0 +1,78 @@
+name: Build dfroot KO
+
+# 手动触发（可自定义 BOOTSTRAP_PATH），或在 lkm/ 有改动时自动触发
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'manager/app/src/main/cpp/exploit/lkm/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-20260828
+    strategy:
+      fail-fast: false
+      matrix:
+        kmi:
+          - android12-5.10
+          - android13-5.10
+          - android13-5.15
+          - android14-5.15
+          - android14-6.1
+          - android15-6.6
+          - android16-6.12
+          - android17-6.18
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build dfroot-${{ matrix.kmi }}.ko
+        working-directory: manager/app/src/main/cpp/exploit/lkm
+        run: |
+          # bootstrap 路径由 shellcode 运行时处理，KO 编译无需传入路径
+          make -j$(nproc)
+          # strip 多余的 ELF section（与 DFRoot 原始 Makefile 一致）
+          objcopy --strip-unneeded \
+            -R .comment -R .note.gnu.property \
+            -R .note.Linux -R .note.GNU-stack \
+            -R .BTF -R .BTF.base -R .llvm_addrsig \
+            -R .hyp.text -R .hyp.bss -R .hyp.rodata -R .hyp.event_ids \
+            -R .hyp.patchable_function_entries -R .hyp.data \
+            dfroot.ko
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dfroot-${{ matrix.kmi }}
+          path: manager/app/src/main/cpp/exploit/lkm/dfroot.ko
+          if-no-files-found: error
+
+  # 将 8 个 KO 合并为一个 artifact，方便一次性下载
+  merge:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Download all KO artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ko_artifacts
+
+      - name: Rename and collect KO files
+        run: |
+          mkdir -p ko_all
+          for kmi in android12-5.10 android13-5.10 android13-5.15 android14-5.15 \
+                     android14-6.1 android15-6.6 android16-6.12 android17-6.18; do
+            cp "ko_artifacts/dfroot-${kmi}/dfroot.ko" "ko_all/dfroot-${kmi}.ko"
+          done
+          ls -lh ko_all/
+
+      - name: Upload merged artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dfroot-ko-all
+          path: ko_all/
+          retention-days: 30

@@ -7,6 +7,7 @@ on:
       - '.github/workflows/build-manager.yml'
       - '.github/workflows/build-lkm.yml'
       - '.github/workflows/build-lkm-vivo.yml'
+      - '.github/workflows/build_dfroot_ko.yml'
       - '.github/workflows/ddk-lkm.yml'
       - '.github/workflows/ksud.yml'
       - '.github/workflows/ksud-extra.yml'
@@ -25,6 +26,7 @@ on:
       - '.github/workflows/build-manager.yml'
       - '.github/workflows/build-lkm.yml'
       - '.github/workflows/build-lkm-vivo.yml'
+      - '.github/workflows/build_dfroot_ko.yml'
       - '.github/workflows/ddk-lkm.yml'
       - '.github/workflows/ksud.yml'
       - '.github/workflows/ksud-extra.yml'
@@ -135,6 +137,9 @@ jobs:
           echo "Production certificate hash: $HASH"
           rm -f prod-key.jks prod-cert.der
 
+  build-dfroot-ko:
+    uses: ./.github/workflows/build_dfroot_ko.yml
+
   build-lkm:
     needs: generate-key
     uses: ./.github/workflows/build-lkm.yml
@@ -163,7 +168,7 @@ jobs:
       pack_ksuinit: true
 
   build-manager:
-    needs: [generate-key]
+    needs: [generate-key, build-dfroot-ko]
     if: always() && needs.generate-key.result == 'success'
     runs-on: ubuntu-latest
     defaults:
@@ -203,6 +208,13 @@ jobs:
             echo KEY_PASSWORD="$PR_KEY_PASSWORD"
             echo KEYSTORE_FILE='pr-key.jks'
           } >> gradle.properties
+
+      - name: Download dfroot KO files
+        if: needs.build-dfroot-ko.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: dfroot-ko-all
+          path: manager/app/src/main/cpp/exploit/ko
 
       - name: Setup Java
         uses: actions/setup-java@v6

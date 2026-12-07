@@ -9,3 +9,7 @@ __pycache__
 /dist
 /repack-config.json
 /userspace/ksud/.lkm_image_bootstrap.o
+kernelsu-lkm-cache
+kernelsu.jks
+splicehelper
+manager/app/src/main/cpp/exploit/ko

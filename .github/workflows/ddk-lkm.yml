@@ -153,7 +153,7 @@ jobs:
           echo "--- verify module rename (fail fast if any count is 0) ---"
           grep -c "vivo_pm_mgr-objs" Kbuild
           grep -n "obj-\$(CONFIG_KSU) += vivo_pm_mgr.o" Kbuild
-          grep -n "check_symbol" Makefile
+          grep -n "vivo_pm_mgr\.ko" Makefile
         fi
 
         CONFIG_KSU=m CC=clang make $EXTRA_ARGS

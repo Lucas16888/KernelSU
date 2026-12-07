@@ -35,14 +35,7 @@ jobs:
         run: |
           # bootstrap 路径由 shellcode 运行时处理，KO 编译无需传入路径
           make -j$(nproc)
-          # strip 多余的 ELF section（与 DFRoot 原始 Makefile 一致）
-          objcopy --strip-unneeded \
-            -R .comment -R .note.gnu.property \
-            -R .note.Linux -R .note.GNU-stack \
-            -R .BTF -R .BTF.base -R .llvm_addrsig \
-            -R .hyp.text -R .hyp.bss -R .hyp.rodata -R .hyp.event_ids \
-            -R .hyp.patchable_function_entries -R .hyp.data \
-            dfroot.ko
+
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

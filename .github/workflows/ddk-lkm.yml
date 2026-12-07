@@ -147,7 +147,9 @@ jobs:
           MODULE_NAME="vivo_pm_mgr"
           sed -i 's/obj-\$(CONFIG_KSU) += kernelsu\.o/obj-$(CONFIG_KSU) += vivo_pm_mgr.o/' Kbuild
           sed -i 's/kernelsu-objs/vivo_pm_mgr-objs/g' Kbuild
-          sed -i 's/check_symbol kernelsu\.ko/check_symbol vivo_pm_mgr.ko/' Makefile
+          # Makefile references $(ODIR)/kernelsu.ko on the check_symbol line,
+          # so match kernelsu.ko anywhere rather than the full literal.
+          sed -i 's|kernelsu\.ko|vivo_pm_mgr.ko|g' Makefile
           echo "--- verify module rename (fail fast if any count is 0) ---"
           grep -c "vivo_pm_mgr-objs" Kbuild
           grep -n "obj-\$(CONFIG_KSU) += vivo_pm_mgr.o" Kbuild

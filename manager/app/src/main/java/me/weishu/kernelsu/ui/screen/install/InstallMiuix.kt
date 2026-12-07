@@ -238,6 +238,20 @@ internal fun InstallScreenMiuix(
                             }
                         )
                     }
+                    // Top-level vivo compat toggle — see InstallMaterial for
+                    // why this is NOT behind the advanced-options collapse.
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                    ) {
+                        CheckboxPreference(
+                            title = stringResource(id = R.string.install_vivo_patch),
+                            checked = uiState.vivoPatch,
+                            summary = stringResource(id = R.string.install_vivo_patch_summary),
+                            onCheckedChange = actions.onToggleVivoPatch
+                        )
+                    }
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -261,12 +275,6 @@ internal fun InstallScreenMiuix(
                             exit = shrinkVertically() + fadeOut()
                         ) {
                             Column {
-                                CheckboxPreference(
-                                    title = stringResource(id = R.string.install_vivo_patch),
-                                    checked = uiState.vivoPatch,
-                                    summary = stringResource(id = R.string.install_vivo_patch_summary),
-                                    onCheckedChange = actions.onToggleVivoPatch
-                                )
                                 CheckboxPreference(
                                     title = stringResource(id = R.string.allow_shell),
                                     checked = uiState.allowShell,

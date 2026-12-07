@@ -472,6 +472,7 @@ fun downloadBoot(
     enableAdb: Boolean,
     forceBackup: Boolean,
     blockModules: String,
+    vivoPatch: Boolean,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
 ): FlashResult {
@@ -527,16 +528,22 @@ fun downloadBoot(
         return FlashResult(-1, "Failed to determine KMI from the package", false)
     }
 
-    var cmd = "${getKsuDaemonPath()} boot-patch -b ${bootFile.absolutePath}"
+    val subcommand = if (vivoPatch) "boot-patch-vivo" else "boot-patch"
+    var cmd = "${getKsuDaemonPath()} $subcommand -b ${bootFile.absolutePath}"
     cmd += bootPatchFlags(allowShell, enableAdb, forceBackup, blockModules)
+
+    // KMI mapping is identical to installBoot: append `_vivo` suffix when
+    // vivo compat is on so ksud loads the vivo-vermagic LKM.
+    fun vivoKmi(kmi: String): String =
+        if (vivoPatch && !kmi.endsWith("_vivo")) "${kmi}_vivo" else kmi
 
     val lkmFile = writeLkmFile(lkm)
     if (lkmFile != null) {
         cmd += " -m ${lkmFile.absolutePath}"
     } else if (lkm is LkmSelection.KmiString) {
-        cmd += " --kmi ${lkm.value}"
+        cmd += " --kmi ${vivoKmi(lkm.value)}"
     }
-    if (autoKmi != null) cmd += " --kmi $autoKmi"
+    if (autoKmi != null) cmd += " --kmi ${vivoKmi(autoKmi)}"
     cmd += " --partition $partition"
     // ksud defaults to cwd, which is read-only in the su session; use Downloads.
     val downloadsDir =
@@ -620,7 +627,10 @@ suspend fun getSupportedKmis(): List<String> = withContext(Dispatchers.IO) {
     val shell = getRootShell()
     val cmd = "boot-info supported-kmis"
     val out = shell.newJob().add("${getKsuDaemonPath()} $cmd").to(ArrayList(), null).exec().out
-    out.filter { it.isNotBlank() }.map { it.trim() }
+    // The _vivo variants are internal: the vivo compat toggle in the install
+    // screen picks them when needed. Hiding them from the KMI dialog keeps
+    // the user from having to understand the mapping.
+    out.filter { it.isNotBlank() }.map { it.trim() }.filter { !it.endsWith("_vivo") }
 }
 
 suspend fun isAbDevice(): Boolean = withContext(Dispatchers.IO) {

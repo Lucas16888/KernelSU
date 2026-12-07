@@ -142,6 +142,22 @@ fun InstallScreen() {
     }
 
     val blockModulesInvalidMessage = stringResource(R.string.install_block_modules_invalid)
+    val vivoVendorBootWarning = stringResource(R.string.install_vivo_vendor_boot_warning)
+
+    // When vivo compat is on and the user picked an image, ask ksud to tell
+    // init_boot from vendor_boot. For vendor_boot, prompt the user to switch
+    // to init_boot — on this fork we block vr.ko via the kernel instead of
+    // repacking vendor_boot.
+    LaunchedEffect(installMethod, vivoPatch) {
+        val method = installMethod
+        if (vivoPatch && method is InstallMethod.SelectFile) {
+            val uri = method.uri ?: return@LaunchedEffect
+            val kind = classifyBootImage(uri) ?: return@LaunchedEffect
+            if (kind == "vendor_boot") {
+                showMessage(vivoVendorBootWarning)
+            }
+        }
+    }
     val onInstall = {
         if (!isBlockModulesValid(blockModules)) {
             showMessage(blockModulesInvalidMessage)
@@ -156,7 +172,8 @@ fun InstallScreen() {
                             allowShell = allowShell,
                             enableAdb = enableAdb,
                             backup = forceBackup,
-                            blockModules = blockModules
+                            blockModules = blockModules,
+                            vivoPatch = vivoPatch,
                         )
                         else -> FlashIt.FlashBoot(
                             boot = if (method is InstallMethod.SelectFile) method.uri else null,

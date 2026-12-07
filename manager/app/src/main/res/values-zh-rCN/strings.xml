@@ -291,6 +291,7 @@
     <string name="install_block_modules_invalid">模块名只能包含字母、数字和下划线，且每个不超过 64 个字符。</string>
     <string name="install_vivo_patch">vivo / iQOO 适配</string>
     <string name="install_vivo_patch_summary">自动屏蔽 vr.ko 并选择 _vivo 变体 LKM，让修补后的 boot 镜像可在 vivo 官方 GKI 内核上加载。在 vivo / iQOO 设备上开启。</string>
+    <string name="install_vivo_vendor_boot_warning">这是 vendor_boot.img。vivo 适配模式下请改选 init_boot.img——vr.ko 会被内核屏蔽，不需要重打 vendor_boot。</string>
     <string name="advanced_options">高级选项</string>
     <string name="expand">展开</string>
     <string name="download_channel_name">模块下载</string>

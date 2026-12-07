@@ -163,6 +163,17 @@ internal fun InstallScreenMaterial(
             SegmentedColumn(
                 modifier = Modifier.padding(horizontal = 16.dp),
             ) {
+                // Shown unconditionally above the Advanced-options header: the
+                // vivo compat toggle changes which LKM gets installed, so the
+                // user should see it without having to open a sub-section.
+                item {
+                    SegmentedCheckboxItem(
+                        title = stringResource(id = R.string.install_vivo_patch),
+                        summary = stringResource(id = R.string.install_vivo_patch_summary),
+                        checked = uiState.vivoPatch,
+                        onCheckedChange = actions.onToggleVivoPatch,
+                    )
+                }
                 item {
                     val rotationState by animateFloatAsState(
                         targetValue = if (uiState.advancedOptionsShown) 180f else 0f,
@@ -178,14 +189,6 @@ internal fun InstallScreenMaterial(
                             )
                         },
                         onClick = actions.onAdvancedOptionsClicked
-                    )
-                }
-                item(visible = uiState.advancedOptionsShown) {
-                    SegmentedCheckboxItem(
-                        title = stringResource(id = R.string.install_vivo_patch),
-                        summary = stringResource(id = R.string.install_vivo_patch_summary),
-                        checked = uiState.vivoPatch,
-                        onCheckedChange = actions.onToggleVivoPatch,
                     )
                 }
                 item(visible = uiState.advancedOptionsShown) {

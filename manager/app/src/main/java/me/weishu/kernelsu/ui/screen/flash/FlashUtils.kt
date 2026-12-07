@@ -97,6 +97,8 @@ sealed class FlashIt : Parcelable {
         val enableAdb: Boolean = false,
         val backup: Boolean = false,
         val blockModules: String = "",
+        /** Same meaning as [FlashBoot.vivoPatch]. */
+        val vivoPatch: Boolean = false,
     ) : FlashIt()
 
     @Parcelize
@@ -152,6 +154,7 @@ fun flashIt(
             flashIt.enableAdb,
             flashIt.backup,
             flashIt.blockModules,
+            flashIt.vivoPatch,
             onStdout,
             onStderr
         )

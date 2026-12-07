@@ -1,0 +1,52 @@
+name: Build LKM for KernelSU (vivo variant)
+
+# Builds vivo-flavored kernelsu.ko for each KMI:
+#   * injects "vivo" into VERMAGIC_STRING so vivo GKI kernels accept the LKM
+#   * renames the module to vivo_pm_mgr to avoid /proc/modules detection
+#
+# Produces a parallel set of artifacts named aarch64-<kmi>-vivo-lkm that live
+# alongside the regular aarch64-<kmi>-lkm artifacts. The regular build in
+# build-lkm.yml is left untouched.
+on:
+  workflow_call:
+    inputs:
+      package_name:
+        description: 'package name of manager'
+        required: false
+        default: ''
+        type: string
+      expected_size:
+        description: 'expected signature size'
+        required: false
+        default: ''
+        type: string
+      expected_hash:
+        description: 'expected signature hash'
+        required: false
+        default: ''
+        type: string
+  workflow_dispatch:
+jobs:
+  build-lkm-vivo:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Mirror build-lkm.yml: every KMI gets a vivo variant.
+        # KMIs without device-tested vermagic fall back to a generic template
+        # (see ddk-lkm.yml case statement) and print a WARNING.
+        kmi:
+          - android12-5.10
+          - android13-5.10
+          - android13-5.15
+          - android14-5.15
+          - android14-6.1
+          - android15-6.6
+          - android16-6.12
+          - android17-6.18
+    uses: ./.github/workflows/ddk-lkm.yml
+    with:
+      kmi: ${{ matrix.kmi }}
+      vivo: true
+      package_name: ${{ inputs.package_name || '' }}
+      expected_size: ${{ inputs.expected_size || '' }}
+      expected_hash: ${{ inputs.expected_hash || '' }}

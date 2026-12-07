@@ -18,6 +18,9 @@ enum Commands {
     /// Patch boot or init_boot images to apply KernelSU
     BootPatch(BootPatchArgs),
 
+    /// Patch boot or init_boot for vivo/iQOO devices
+    BootPatchVivo(BootPatchArgs),
+
     /// Restore boot or init_boot images patched by KernelSU
     BootRestore(BootRestoreArgs),
 
@@ -34,6 +37,12 @@ enum Commands {
 
     /// show supported kmi versions
     SupportedKmis,
+
+    /// Classify a boot image as init_boot, vendor_boot, or unknown
+    ClassifyImage {
+        /// path to a boot image file
+        boot: std::path::PathBuf,
+    },
 }
 
 pub fn run() -> Result<()> {
@@ -52,6 +61,8 @@ pub fn run() -> Result<()> {
 
         Commands::BootPatch(boot_patch) => crate::boot_patch::patch(boot_patch),
 
+        Commands::BootPatchVivo(boot_patch) => crate::boot_patch::patch_vivo(boot_patch),
+
         Commands::BootRestore(boot_restore) => crate::boot_patch::restore(boot_restore),
 
         Commands::BootPatchV2(patch) => crate::lkm_image::patch_boot(&patch),
@@ -61,6 +72,12 @@ pub fn run() -> Result<()> {
             for kmi in &kmi {
                 println!("{kmi}");
             }
+            Ok(())
+        }
+
+        Commands::ClassifyImage { boot } => {
+            let kind = crate::boot_patch::classify_boot_image(&boot)?;
+            println!("{kind}");
             Ok(())
         }
     };

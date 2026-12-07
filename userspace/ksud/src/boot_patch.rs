@@ -487,7 +487,7 @@ pub struct BootPatchArgs {
     pub cmdline: Option<String>,
 
     #[command(flatten)]
-    config: KsuConfigArgs,
+    pub config: KsuConfigArgs,
 
     /// Force enable adbd and disable adbd auth
     #[arg(long, default_value = "false")]
@@ -553,6 +553,14 @@ impl KsuConfigArgs {
         Ok(())
     }
 
+    /// Ensure a module is in the block_module list. Idempotent — a no-op when
+    /// the name is already present. Used by vivo compat mode to inject `vr`.
+    pub fn ensure_block_module(&mut self, name: &str) {
+        if !self.block_module.iter().any(|m| m == name) {
+            self.block_module.push(name.to_string());
+        }
+    }
+
     /// Set the full state of these options in `config`, other entries are kept.
     pub fn apply(&self, config: &mut Vec<String>) {
         set_config_flag(config, "no custom rc", "norc=1", self.no_custom_rc);
@@ -614,6 +622,54 @@ fn parse_force_feature(s: &str) -> Result<(FeatureId, u64)> {
         .parse()
         .with_context(|| format!("invalid value for feature {name}: {value}"))?;
     Ok((parse_feature_id(name)?, value))
+}
+
+/// Return "init_boot", "vendor_boot" or "unknown" for a given boot image.
+///
+/// Used by the Manager to decide whether to flip the vivo toggle or skip the
+/// KMI dialog. Lives here (and not under an Android cfg) so it is available on
+/// host targets for testing.
+pub fn classify_boot_image(image: &Path) -> Result<&'static str> {
+    let boot_image_data = map_file(image)?;
+    let boot_image = BootImage::parse(&boot_image_data)?;
+
+    let Some(ramdisk_image) = boot_image.get_blocks().get_ramdisk() else {
+        return Ok("unknown");
+    };
+
+    if ramdisk_image.is_vendor_ramdisk() {
+        return Ok("vendor_boot");
+    }
+
+    // Heuristic for images produced with the init_boot/vendor_boot fusion: if
+    // the primary ramdisk already carries kernel modules, treat it as vendor.
+    let mut ramdisk = Vec::<u8>::new();
+    ramdisk_image.dump(&mut ramdisk, false)?;
+    let cpio = Cpio::load_from_data(ramdisk.as_slice())?;
+    let looks_like_vendor = cpio
+        .entries()
+        .keys()
+        .any(|p| p.starts_with("lib/modules/") && p.ends_with(".ko"));
+
+    if looks_like_vendor {
+        Ok("vendor_boot")
+    } else {
+        Ok("init_boot")
+    }
+}
+
+/// vivo compat mode: inject `vr` into the kernel's native module blacklist
+/// (`block_modules=`) so the stock vivo vr.ko never loads at boot, then run
+/// the normal patch flow against the user-supplied image.
+///
+/// This replaces the cpio-level "rmvr" dance seen in some other forks: the
+/// kernel's own module_blacklist mechanism (added by diabl0w upstream) blocks
+/// the module without touching vendor_boot. The user flashes a patched
+/// init_boot and does not need to repack vendor_boot at all.
+pub fn patch_vivo(mut args: BootPatchArgs) -> Result<()> {
+    println!("- Mode: vivo compat (block vr.ko via native module_blacklist)");
+    args.config.ensure_block_module("vr");
+    patch(args)
 }
 
 pub fn patch(args: BootPatchArgs) -> Result<()> {

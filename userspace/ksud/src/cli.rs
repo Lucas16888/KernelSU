@@ -116,6 +116,13 @@ enum Commands {
     /// Patch boot or init_boot images to apply KernelSU
     BootPatch(BootPatchArgs),
 
+    /// Patch boot or init_boot for vivo/iQOO devices
+    ///
+    /// Same as boot-patch, but automatically adds `vr` to the kernel's native
+    /// module blacklist so the stock vivo vr.ko never loads at boot. The user
+    /// does not need to repack vendor_boot.
+    BootPatchVivo(BootPatchArgs),
+
     /// Restore boot or init_boot images patched by KernelSU
     BootRestore(BootRestoreArgs),
 
@@ -177,6 +184,14 @@ enum BootInfo {
         /// toggle to another slot
         #[arg(short = 'u', long, default_value = "false")]
         ota: bool,
+    },
+
+    /// Classify a boot image as init_boot, vendor_boot, or unknown
+    ///
+    /// Used by the Manager UI to decide how to drive the vivo compat flow.
+    ClassifyImage {
+        /// path to a boot image file
+        boot: std::path::PathBuf,
     },
 }
 
@@ -787,7 +802,13 @@ pub fn run() -> Result<()> {
                 }
                 return Ok(());
             }
+            BootInfo::ClassifyImage { boot } => {
+                let kind = crate::boot_patch::classify_boot_image(&boot)?;
+                println!("{kind}");
+                return Ok(());
+            }
         },
+        Commands::BootPatchVivo(boot_patch) => crate::boot_patch::patch_vivo(boot_patch),
         Commands::BootRestore(boot_restore) => crate::boot_patch::restore(boot_restore),
         Commands::BootPatchV2(patch) => crate::lkm_image::patch_boot(&patch),
         Commands::Resetprop { args } => {

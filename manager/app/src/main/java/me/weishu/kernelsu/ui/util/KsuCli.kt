@@ -44,6 +44,48 @@ private fun getKsuDaemonPath(): String {
     return ksuApp.applicationInfo.nativeLibraryDir + File.separator + "libksud.so"
 }
 
+/**
+ * True when the device looks like a vivo/iQOO phone by build props.
+ *
+ * Used as the default state for the vivo compat toggle. Some custom ROMs
+ * ship with a scrubbed manufacturer, so the toggle stays user-editable.
+ */
+fun isVivoFamilyDevice(): Boolean {
+    val manufacturer = android.os.Build.MANUFACTURER.orEmpty().lowercase()
+    val brand = android.os.Build.BRAND.orEmpty().lowercase()
+    return manufacturer.contains("vivo") || manufacturer.contains("iqoo") ||
+        brand.contains("vivo") || brand.contains("iqoo")
+}
+
+/**
+ * Ask ksud to classify a boot image. Returns one of
+ * "init_boot", "vendor_boot", "unknown", or null when invocation failed.
+ */
+suspend fun classifyBootImage(uri: Uri): String? = withContext(Dispatchers.IO) {
+    val resolver = ksuApp.contentResolver
+    val image = File(ksuApp.cacheDir, "boot-classify.img")
+    try {
+        resolver.openInputStream(uri)?.use { input ->
+            image.outputStream().use { output ->
+                input.copyTo(output)
+            }
+        } ?: return@withContext null
+
+        val shell = getRootShell()
+        val out = ShellUtils.fastCmd(
+            shell,
+            "${getKsuDaemonPath()} boot-info classify-image ${image.absolutePath}"
+        )
+        val kind = out.trim()
+        if (kind == "init_boot" || kind == "vendor_boot" || kind == "unknown") kind else null
+    } catch (e: Exception) {
+        Log.w(TAG, "classify boot image failed", e)
+        null
+    } finally {
+        image.delete()
+    }
+}
+
 data class FlashResult(val code: Int, val err: String, val showReboot: Boolean) {
     constructor(result: Shell.Result, showReboot: Boolean) : this(result.code, result.err.joinToString("\n"), showReboot)
     constructor(result: Shell.Result) : this(result, result.isSuccess)
@@ -352,6 +394,7 @@ fun installBoot(
     enableAdb: Boolean,
     forceBackup: Boolean,
     blockModules: String,
+    vivoPatch: Boolean,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
 ): FlashResult {
@@ -368,7 +411,8 @@ fun installBoot(
         }
     }
 
-    var cmd = "boot-patch"
+    // vivo compat: use boot-patch-vivo which blocks vr.ko via block_modules.
+    var cmd = if (vivoPatch) "boot-patch-vivo" else "boot-patch"
 
     cmd += if (bootFile == null) {
         // no boot.img, use -f to flash
@@ -386,7 +430,14 @@ fun installBoot(
     if (lkmFile != null) {
         cmd += " -m ${lkmFile.absolutePath}"
     } else if (lkm is LkmSelection.KmiString) {
-        cmd += " --kmi ${lkm.value}"
+        // Pick the _vivo LKM variant when vivo compat is on, so the stock
+        // vivo GKI kernel accepts the loaded ko (vermagic check).
+        val kmiValue = if (vivoPatch && !lkm.value.endsWith("_vivo")) {
+            "${lkm.value}_vivo"
+        } else {
+            lkm.value
+        }
+        cmd += " --kmi $kmiValue"
     }
 
     if (bootFile != null) {

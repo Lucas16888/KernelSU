@@ -79,6 +79,13 @@ sealed class FlashIt : Parcelable {
         val enableAdb: Boolean = false,
         val backup: Boolean = false,
         val blockModules: String = "",
+        /**
+         * vivo/iQOO compat mode. When true, ksud is invoked as
+         * `boot-patch-vivo` which auto-adds `vr` to block_modules, and the
+         * selected KMI string is suffixed with `_vivo` to pick the vivo
+         * variant LKM shipped with ksud.
+         */
+        val vivoPatch: Boolean = false,
     ) : FlashIt()
 
     @Parcelize
@@ -132,6 +139,7 @@ fun flashIt(
             flashIt.enableAdb,
             flashIt.backup,
             flashIt.blockModules,
+            flashIt.vivoPatch,
             onStdout,
             onStderr
         )

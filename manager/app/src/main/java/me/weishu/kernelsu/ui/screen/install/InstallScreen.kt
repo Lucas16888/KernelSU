@@ -36,10 +36,12 @@ import me.weishu.kernelsu.ui.util.LkmSelection
 import me.weishu.kernelsu.ui.util.getAvailablePartitions
 import me.weishu.kernelsu.ui.util.getCurrentKmi
 import me.weishu.kernelsu.ui.util.getDefaultPartition
+import me.weishu.kernelsu.ui.util.classifyBootImage
 import me.weishu.kernelsu.ui.util.getLoadedBlockableModules
 import me.weishu.kernelsu.ui.util.isBlockModulesValid
 import me.weishu.kernelsu.ui.util.getSlotSuffix
 import me.weishu.kernelsu.ui.util.isAbDevice
+import me.weishu.kernelsu.ui.util.isVivoFamilyDevice
 import me.weishu.kernelsu.ui.util.probeRemoteBootPartitions
 import me.weishu.kernelsu.ui.util.rootAvailable
 import top.yukonga.miuix.kmp.basic.SnackbarHostState as MiuixSnackbarHostState
@@ -70,6 +72,9 @@ fun InstallScreen() {
     var forceBackup by rememberSaveable { mutableStateOf(false) }
     var blockModules by rememberSaveable { mutableStateOf("") }
     var blockModulesPrefilled by rememberSaveable { mutableStateOf(false) }
+    // vivo/iQOO compat toggle. Default on for vivo-family devices so the user
+    // does not need to think about it; still editable for unusual setups.
+    var vivoPatch by rememberSaveable { mutableStateOf(isVivoFamilyDevice()) }
 
     // Pre-fill the block list with the known anti-root modules actually loaded
     // on this device, once. The user can still edit or clear it.
@@ -161,7 +166,8 @@ fun InstallScreen() {
                             allowShell = allowShell,
                             enableAdb = enableAdb,
                             backup = method is InstallMethod.SelectFile && forceBackup,
-                            blockModules = blockModules
+                            blockModules = blockModules,
+                            vivoPatch = vivoPatch,
                         )
                     }
                 )
@@ -259,6 +265,7 @@ fun InstallScreen() {
         canForceBackup = installMethod is InstallMethod.SelectFile,
         blockModules = blockModules,
         blockModulesValid = isBlockModulesValid(blockModules),
+        vivoPatch = vivoPatch,
     )
     val actions = InstallScreenActions(
         onBack = dropUnlessResumed { navigator.pop() },
@@ -311,7 +318,10 @@ fun InstallScreen() {
         },
         onBlockModulesChange = {
             blockModules = it
-        }
+        },
+        onToggleVivoPatch = {
+            vivoPatch = it
+        },
     )
 
     when (LocalUiMode.current) {

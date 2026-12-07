@@ -22,6 +22,8 @@ internal data class InstallUiState(
     val canForceBackup: Boolean,
     val blockModules: String,
     val blockModulesValid: Boolean,
+    /** vivo/iQOO compat toggle: auto-adds `vr` to block_modules and picks the _vivo LKM variant. */
+    val vivoPatch: Boolean,
 )
 
 @Immutable
@@ -39,4 +41,5 @@ internal data class InstallScreenActions(
     val onSelectEnableAdb: (Boolean) -> Unit,
     val onSelectForceBackup: (Boolean) -> Unit,
     val onBlockModulesChange: (String) -> Unit,
+    val onToggleVivoPatch: (Boolean) -> Unit,
 )

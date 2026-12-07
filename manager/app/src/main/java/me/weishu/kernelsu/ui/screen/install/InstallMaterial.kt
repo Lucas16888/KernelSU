@@ -182,6 +182,14 @@ internal fun InstallScreenMaterial(
                 }
                 item(visible = uiState.advancedOptionsShown) {
                     SegmentedCheckboxItem(
+                        title = stringResource(id = R.string.install_vivo_patch),
+                        summary = stringResource(id = R.string.install_vivo_patch_summary),
+                        checked = uiState.vivoPatch,
+                        onCheckedChange = actions.onToggleVivoPatch,
+                    )
+                }
+                item(visible = uiState.advancedOptionsShown) {
+                    SegmentedCheckboxItem(
                         title = stringResource(id = R.string.allow_shell),
                         summary = stringResource(id = R.string.allow_shell_summary),
                         checked = uiState.allowShell,

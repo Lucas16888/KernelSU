@@ -168,7 +168,7 @@ if [[ "$SKIP_RUST" -eq 0 ]]; then
     fi
     RUSTFLAGS_KSUINIT="-C target-feature=+crt-static -C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wno-unused-command-line-argument -C link-arg=$BUILTINS"
     env RUSTFLAGS="$RUSTFLAGS_KSUINIT" \
-        cargo build --package ksuinit --target aarch64-linux-android --release
+        cargo +stable build --package ksuinit --target aarch64-linux-android --release
     cp target/aarch64-linux-android/release/ksuinit "$KSUD_BIN_DIR/"
 fi
 
@@ -177,7 +177,7 @@ fi
 if [[ "$SKIP_RUST" -eq 0 ]]; then
     echo "== Building ksud (embeds .ko + ksuinit) =="
     env -u RUSTFLAGS \
-        cargo build --target aarch64-linux-android --release \
+        cargo +stable build --target aarch64-linux-android --release \
             --manifest-path userspace/ksud/Cargo.toml
 fi
 
